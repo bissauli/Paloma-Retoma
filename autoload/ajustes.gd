@@ -19,6 +19,8 @@ const BRILLO_MAX := 1.4
 const CALIDADES := ["Baja", "Media", "Alta"]
 const GRUPO_SOMBRA_DINAMICA := &"sombra_dinamica"
 const GRUPO_DISTANCIA_PALOMAS := &"distancia_palomas"
+const SOMBRA_WEB_MEDIA := 75.0     ## Ver preset_actual
+const LOD_PIXELES_LIVIANO := 3.0     ## Ver _aplicar_graficos (Godot usa 1)
 ## Por calidad: distancia de sombras (m), cortes de la sombra direccional (1, 2 o 4), tamaño del
 ## mapa de sombras, filtro suave (0..5) y MSAA. Las sombras son lo que más cuesta en esta escena.
 const PRESETS := [
@@ -387,6 +389,10 @@ func preset_actual() -> Dictionary:
 		p["msaa"] = Viewport.MSAA_DISABLED
 		p["suave"] = 0
 		p["atlas"] = mini(int(p["atlas"]), 2048)
+		# En Media (la de fábrica en la web) las sombras llegan menos lejos: cada pieza que las proyecta es
+		# un dibujo más, y en el navegador los dibujos son lo que frena
+		if calidad == 1:
+			p["sombra_dist"] = minf(float(p["sombra_dist"]), SOMBRA_WEB_MEDIA)
 		return p
 	return PRESETS[calidad]
 
@@ -428,6 +434,8 @@ func _aplicar_graficos() -> void:
 	var p: Dictionary = preset_actual()
 	var vp := get_viewport()
 	vp.msaa_3d = p["msaa"]
+	# Cuántos píxeles de error se aceptan antes de usar una versión con menos triángulos de cada modelo
+	vp.mesh_lod_threshold = LOD_PIXELES_LIVIANO if movil or OS.has_feature("web") else 1.0
 	RenderingServer.directional_shadow_atlas_set_size(p["atlas"], true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(p["suave"])
 	for n in get_tree().get_nodes_in_group("sol"):

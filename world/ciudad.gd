@@ -101,6 +101,7 @@ const ARBUSTOS := ["arbusto_redondo_A", "arbusto_redondo_B", "arbusto_A", "arbus
 var _rng := RandomNumberGenerator.new()
 ## Las flores tienen su propio azar: en el teléfono van menos y así no cambia el resto del mapa
 var _rng_flores := RandomNumberGenerator.new()
+var _oclusores: StaticBody3D       ## Las cajas que tapan, para Recorte (sólo en la web)
 var _cuerpos := {}                  ## Celda -> StaticBody3D con las colisiones de esa zona (ver _cuerpo_en)
 var _mat_vereda: Material
 var _mat_peatonal: Material
@@ -444,6 +445,25 @@ func _ocluir(nombre: String, tr: Transform3D) -> void:
 		o.occluder = forma
 		o.transform = tr * Transform3D(cj[0], cj[1])
 		add_child(o)
+		if Recorte.hace_oclusion():
+			_tapa_con_rayos(forma.size, o.transform)
+
+
+## La misma caja como forma de física en su propia capa: en la web no hay occlusion culling y Recorte
+## pregunta con rayos qué queda tapado.
+func _tapa_con_rayos(tam: Vector3, t: Transform3D) -> void:
+	if _oclusores == null:
+		_oclusores = StaticBody3D.new()
+		_oclusores.name = "Oclusores"
+		_oclusores.collision_layer = Recorte.CAPA_OCLUSORES
+		_oclusores.collision_mask = 0
+		add_child(_oclusores)
+	var caja := BoxShape3D.new()
+	caja.size = tam
+	var cs := CollisionShape3D.new()
+	cs.shape = caja
+	cs.transform = t
+	_oclusores.add_child(cs)
 
 ## Pieza borrada por el builder: _poner tiene que devolver algo igual, así que va una malla oculta
 ## (la fusión la ignora).
@@ -528,7 +548,8 @@ func _texto(pos: Vector3, rot_y: float, texto: String, ancho: float, alto: float
 	l.rotation.y = rot_y
 	l.outline_size = 6
 	# Cada texto es un dibujo aparte: de lejos no se dibujan (tampoco se leerían). En el teléfono, más cerca.
-	l.visibility_range_end = rango * (0.7 if Ajustes.movil else 1.0)
+	l.visibility_range_end = rango * (0.7 if Ajustes.movil or OS.has_feature("web") else 1.0)
+	l.add_to_group(&"carteles_ciudad")     # En la web, Recorte esconde los que quedan tapados
 	return l
 
 

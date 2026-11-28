@@ -131,18 +131,27 @@ static func personaje_para(t: String) -> String:
 var _acum_fisica := 0.0
 
 
-## ¿Está a más de 40 m de la cámara? (no se nota que se mueva a saltos más espaciados)
-func _lejos_de_camara() -> bool:
+## Cada cuántos pasos de física se calcula: 3 a más de 40 m de la cámara (o a más de 10 m y fuera de
+## cuadro), 2 a más de 20 m (ahí cada paso mueve menos de un píxel) y si no, todos.
+func _cada_cuantos_pasos() -> int:
 	var cam := get_viewport().get_camera_3d()
-	return cam != null and cam.global_position.distance_squared_to(global_position) > 1600.0
+	if cam == null:
+		return 1
+	var p := global_position
+	var d2 := cam.global_position.distance_squared_to(p)
+	if d2 > 1600.0 or (d2 > 100.0 and not cam.is_position_in_frustum(p + Vector3.UP)):
+		return 3
+	return 2 if d2 > 400.0 else 1
 
 
 func _physics_process(delta: float) -> void:
 	# Los que están lejos de la cámara se calculan 1 de cada 3 pasos de física (con el tiempo acumulado):
 	# cada paso de física caía en un solo cuadro y lo hacía más largo que los demás (tirones a 144 FPS)
 	_acum_fisica += delta
-	if _atendiendo == null and (Engine.get_physics_frames() + get_instance_id()) % 3 != 0 and _lejos_de_camara():
-		return
+	if _atendiendo == null:
+		var cada := _cada_cuantos_pasos()
+		if cada > 1 and (Engine.get_physics_frames() + get_instance_id()) % cada != 0:
+			return
 	delta = _acum_fisica
 	_acum_fisica = 0.0
 	_enfriamiento_susto = maxf(_enfriamiento_susto - delta, 0.0)

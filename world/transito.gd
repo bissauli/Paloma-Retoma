@@ -37,6 +37,7 @@ const MEDIDAS := [Vector2(2.5, 1.15), Vector2(5.8, 1.4)]
 const MARGEN_LINEA := 1.0             ## La línea de espera queda esto antes de la zona de choque
 const TRAMO_LIBRE := 40.0             ## Lugar que hace falta del otro lado, como mucho (ver _lugar_despues)
 const GRACIA_TURNO := 3.0             ## Quien espera turno frena a los que llegan después pasados estos segundos
+const INTERVALO_DECISION := 0.045     ## Cada cuánto decide un auto a qué velocidad ir (3 pasos a 60 Hz)
 const ESPERA_MAX := 14.0              ## Parado más que esto, deja de respetar la fila del cruce
 const ESPERA_FORZAR := 30.0           ## Parado más que esto, pasa igual (último recurso)
 
@@ -46,7 +47,7 @@ var luz: Luz = Luz.VERDE
 var _t_luz := 0.0
 var _autos: Array[Auto] = []
 var _timer_salida := 0.0
-var _timer_palomas := 0.0
+var _turno := 0      ## Reparte entre los pasos de física cuándo decide cada auto
 var _t_gente := 0.0
 var _gente_calzada: Array[Node3D] = []
 var _lamparas: Array = []     ## [MeshInstance3D rojo, amarillo, verde] por semáforo
@@ -524,15 +525,13 @@ func _physics_process(delta: float) -> void:
 			_conducir(a, d_auto, gente)
 		if jugador:
 			_revisar_jugador(a, jugador, delta)
-	_timer_palomas -= delta
-	if _timer_palomas <= 0.0:
-		_timer_palomas = 0.2
-		_espantar_palomas()
+	_espantar_palomas()
 	# Los que llegaron al túnel desaparecen
-	for a in _autos.duplicate():
+	for i in range(_autos.size() - 1, -1, -1):
+		var a := _autos[i]
 		if a.s >= float(_rutas[a.ruta]["largo"]) - 0.5:
 			_soltar_cruces(a)
-			_autos.erase(a)
+			_autos.remove_at(i)
 			a.queue_free()
 
 
@@ -556,7 +555,44 @@ func _salidas(delta: float) -> void:
 			return
 
 
+## Las decisiones pendientes, en los cuadros sin paso de física (ver Reparto).
+func _process(_delta: float) -> void:
+	if Reparto.hubo_paso():
+		return
+	var gente: Array[Node3D] = _gente_calzada
+	if not gente.is_empty() and not is_instance_valid(gente[gente.size() - 1]):
+		gente = []
+	for a in _autos:
+		if is_instance_valid(a) and a.decision_pendiente:
+			a.decision_pendiente = false
+			a.deseada = _velocidad_deseada(a, gente)
+
+
+## Avanza el auto. A cuánto quiere ir se decide cada INTERVALO_DECISION (mirar a todos los demás, los
+## cruces y la gente es lo que cuesta: repartido, ningún paso de física paga por todos los autos); la
+## velocidad y la posición se actualizan en cada paso, así se mueve igual de suave.
 func _conducir(a: Auto, delta: float, gente: Array[Node3D]) -> void:
+	a.t_decidir -= delta
+	if a.t_decidir <= 0.0:
+		if a.t_decidir <= -0.5:   # La primera vez: ya mismo, y las siguientes de a tercios para no juntarse
+			_turno += 1
+			a.t_decidir = INTERVALO_DECISION * (_turno % 3 + 1) / 3.0
+			a.deseada = _velocidad_deseada(a, gente)
+		else:
+			a.t_decidir = INTERVALO_DECISION
+			if a.decision_pendiente:   # Nadie la tomó desde la vez anterior: ahora
+				a.deseada = _velocidad_deseada(a, gente)
+			a.decision_pendiente = not a.decision_pendiente
+	var acel := 3.5 if a.deseada > a.velocidad else 9.0
+	a.velocidad = move_toward(a.velocidad, a.deseada, acel * delta)
+	a.espera = a.espera + delta if a.velocidad < 0.3 else 0.0
+	a.s += a.velocidad * delta
+	_ubicar(a)
+	a.bocina_enfriamiento = maxf(a.bocina_enfriamiento - delta, 0.0)
+
+
+## A cuánto puede ir ahora, mirando a los de adelante, las esquinas, el semáforo, los cruces y la gente.
+func _velocidad_deseada(a: Auto, gente: Array[Node3D]) -> float:
 	var r: Dictionary = _rutas[a.ruta]
 	var deseada := a.velocidad_crucero
 	var frente := a.s + a.largo / 2.0
@@ -679,12 +715,7 @@ func _conducir(a: Auto, delta: float, gente: Array[Node3D]) -> void:
 		var delante := rel.dot(fw) - a.largo / 2.0
 		if delante > -0.5 and delante < 9.0 and absf(rel.dot(lado)) < a.ancho / 2.0 + 0.5:
 			deseada = minf(deseada, maxf(delante - 1.5, 0.0))
-	var acel := 3.5 if deseada > a.velocidad else 9.0
-	a.velocidad = move_toward(a.velocidad, deseada, acel * delta)
-	a.espera = a.espera + delta if a.velocidad < 0.3 else 0.0
-	a.s += a.velocidad * delta
-	_ubicar(a)
-	a.bocina_enfriamiento = maxf(a.bocina_enfriamiento - delta, 0.0)
+	return deseada
 
 
 ## Cuánto le falta a la trompa de "a" para tocar la carrocería de "b" (cinco puntos a lo largo de "b"),
@@ -820,12 +851,20 @@ func _revisar_jugador(a: Auto, j: Node3D, delta: float) -> void:
 		AudioManager.reproducir_en("bocina", a.global_position, 0.0)
 
 
-## Las palomas sueltas que están en el camino de un auto vuelan un poquito y vuelven.
+## Las palomas sueltas que están en el camino de un auto vuelan un poquito y vuelven. Cada auto mira
+## cada 0,2 s, de a unos pocos autos por paso de física.
 func _espantar_palomas() -> void:
-	var palomas := get_tree().get_nodes_in_group("palomas_npc")
-	for a in _autos:
+	var cada := maxi(roundi(0.2 * Engine.physics_ticks_per_second), 1)
+	var paso := Engine.get_physics_frames()
+	var palomas: Array[Node] = []
+	for i in _autos.size():
+		if (paso + i) % cada != 0:
+			continue
+		var a := _autos[i]
 		if a.velocidad < 1.0:
 			continue
+		if palomas.is_empty():
+			palomas = get_tree().get_nodes_in_group("palomas_npc")
 		var fw := a.adelante()
 		var lado := Vector3(-fw.z, 0, fw.x)
 		for n in palomas:

@@ -91,4 +91,72 @@ func _agregar_muestras(cam: Camera3D) -> Node3D:
 		mi.position = Vector3(x, 0.0, -2.0)
 		grupo.add_child(mi)
 		x += 0.6
+	_muestras_de_luces(grupo)
+	_muestras_de_efectos(grupo)
 	return grupo
+
+
+## Las salas prenden su luz recién con la paloma cerca (y con sombra durante la cinemática): la primera
+## vez, cada material del mundo compila su versión "con luz local" y la partida se traba. Acá se dibujan
+## esos materiales (de a dos, para la versión con instancias) bajo una luz sin sombra y otra con sombra.
+func _muestras_de_luces(grupo: Node3D) -> void:
+	var materiales: Array[Material] = [Construir.material(Color.WHITE), Construir.material_vertices(0.9),
+		Kit.material()]
+	var caja := BoxMesh.new()
+	caja.size = Vector3.ONE * 0.1
+	for i in materiales.size():
+		for k in 2:
+			var mi := MeshInstance3D.new()
+			mi.mesh = caja
+			mi.material_override = materiales[i]
+			mi.position = Vector3(-0.5 + i * 0.4 + k * 0.15, -0.5, -2.0)
+			grupo.add_child(mi)
+	for sombra in [false, true]:
+		var luz := OmniLight3D.new()
+		luz.omni_range = 3.0
+		luz.shadow_enabled = sombra
+		luz.position = Vector3(0.6 if sombra else -0.6, 0.0, -1.2)
+		grupo.add_child(luz)
+
+
+## De noche aparecen las luces falsas (sueltas y en grupo); en la partida, carteles que miran a la
+## cámara y materiales sin luz que no están en el menú.
+func _muestras_de_efectos(grupo: Node3D) -> void:
+	var cuadro := QuadMesh.new()
+	cuadro.size = Vector2.ONE * 0.1
+	var suelta := MeshInstance3D.new()
+	suelta.mesh = cuadro
+	suelta.material_override = LucesNoche.material(0)
+	suelta.position = Vector3(-0.4, 0.5, -2.0)
+	grupo.add_child(suelta)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = cuadro
+	mm.instance_count = 1
+	mm.set_instance_transform(0, Transform3D.IDENTITY)
+	mm.set_instance_color(0, Color.WHITE)
+	var muchas := MultiMeshInstance3D.new()
+	muchas.multimesh = mm
+	muchas.material_override = LucesNoche.material(1)
+	muchas.position = Vector3(-0.2, 0.5, -2.0)
+	grupo.add_child(muchas)
+	for encima in [false, true]:
+		var texto := Label3D.new()
+		texto.text = "."
+		texto.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		texto.no_depth_test = encima
+		texto.pixel_size = 0.002
+		texto.position = Vector3(0.1 if encima else 0.0, 0.5, -2.0)
+		grupo.add_child(texto)
+	for transparente in [false, true]:
+		var plano := StandardMaterial3D.new()
+		plano.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		plano.cull_mode = BaseMaterial3D.CULL_DISABLED
+		if transparente:
+			plano.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var mi := MeshInstance3D.new()
+		mi.mesh = cuadro
+		mi.material_override = plano
+		mi.position = Vector3(0.4 if transparente else 0.3, 0.5, -2.0)
+		grupo.add_child(mi)

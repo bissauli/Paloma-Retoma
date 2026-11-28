@@ -61,6 +61,11 @@ var _mallas: Array[GeometryInstance3D] = []
 
 # Animación de las NPC: se avanza a mano, más espaciado cuanto más lejos está de la cámara (o si
 # está fuera de cuadro). De cerca se ve igual; de lejos nadie nota que el aleteo va a 15 cuadros.
+## Las palomas NPC rearman su esqueleto como mucho unas 80 veces por segundo (cada uno es trabajo para la
+## placa y la bandada son decenas): a 144 cuadros o más, un cuadro sí y otro no
+const INTERVALO_ANIMACION := 0.0125
+var tapada := false        ## Un edificio la esconde (ver Recorte)
+var _anim_debida := false  ## Le tocaba animarse y lo dejó para el cuadro siguiente (ver Reparto)
 var _anim_acum := 0.0      ## Tiempo acumulado sin aplicar a la animación
 var _anim_desfase := 0     ## Para repartir las palomas entre cuadros
 var _distancia2 := 4900.0  ## Distancia de dibujo al cuadrado (Ajustes.distancia_palomas)
@@ -212,6 +217,23 @@ func _mostrar_accesorios(si: bool) -> void:
 			(n as Node3D).visible = si
 
 
+## Un edificio la tapa (o dejó de taparla): sólo se esconde el dibujo.
+func tapar(si: bool) -> void:
+	if si == tapada or _glb == null:
+		return
+	tapada = si
+	_glb.visible = not si
+	if not si:
+		_anim_debida = true      # Que se anime ya, no cuando le toque como escondida
+
+
+func proyectar_sombra(si: bool) -> void:
+	var modo := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if si else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for m in _mallas:
+		if m.cast_shadow != modo:
+			m.cast_shadow = modo
+
+
 ## Distancia máxima a la que se dibuja esta paloma NPC (la cambia Ajustes según la calidad).
 func aplicar_distancia(d: float) -> void:
 	_distancia2 = d * d
@@ -349,14 +371,23 @@ func _avanzar_animacion(delta: float) -> void:
 	if _cam:
 		var p := global_position
 		var d2 := p.distance_squared_to(_cam_pos)
-		if d2 > _distancia2 or not _cam.is_position_in_frustum(p):
+		if tapada or d2 > _distancia2 or not _cam.is_position_in_frustum(p):
 			cada = 16
 		elif d2 > 900.0:
 			cada = 8 if d2 > 2500.0 else 4
 		elif d2 > 144.0:
 			cada = 2
-	if (cuadro + _anim_desfase) % cada != 0:
-		return
+	if not _anim_debida:
+		if (cuadro + _anim_desfase) % cada != 0:
+			return
+		# A muchos cuadros por segundo no hace falta rearmar el esqueleto en cada uno
+		if _anim_acum < INTERVALO_ANIMACION:
+			return
+		# Si el cuadro trae un paso de física, espera al que sigue
+		if Reparto.hubo_paso() and (cada > 1 or _anim_acum < INTERVALO_ANIMACION * 2.0):
+			_anim_debida = true
+			return
+	_anim_debida = false
 	_anim.advance(_anim_acum)
 	if _accion != "":
 		_anim_accion.advance(_anim_acum)

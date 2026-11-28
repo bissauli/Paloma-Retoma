@@ -55,6 +55,15 @@ var _rastro_base := 0           ## Índice absoluto del primer punto del rastro 
 var _sala_jugadora: CasaEnterable   ## La sala en la que está la jugadora (null: afuera)
 var _t_sala := 0.0
 
+# Lo que cada seguidora siente de sus vecinas (ver _mirar_vecinas), guardado entre un cálculo y el otro:
+# cuánto se separa, y hacia dónde se alinea y se junta (respecto de ella al momento de mirar)
+var _sep := PackedVector3Array()
+var _ali := PackedVector3Array()
+var _coh := PackedVector3Array()
+var _vecinas_pendiente := false      ## Falta calcularlas (se hace en _process, ver Reparto)
+var _vecinas_pos := PackedVector3Array()
+var _vecinas_vel := PackedVector3Array()
+
 
 func _ready() -> void:
 	child_entered_tree.connect(func(n: Node) -> void:
@@ -673,7 +682,92 @@ func _mover_seguidoras(delta: float) -> void:
 	for i in cant:
 		pos[i] = seguidoras[i].global_position
 		vel[i] = seguidoras[i].velocidad
-	# Separación, alineación y cohesión: cada par se mira una sola vez y suma a las dos
+	# Las fuerzas entre vecinas cambian despacio y son lo más caro: se miran un paso sí y otro no, en los
+	# pasos en que no se resuelven los choques (así ningún paso paga las dos cosas)
+	if _sep.size() != cant or (_vecinas_pendiente and _frame % 2 == 1):
+		_vecinas_pendiente = false
+		_mirar_vecinas(pos, vel)    # La primera vez, o si nadie las miró desde que se pidieron
+	elif _frame % 2 == 1:
+		_vecinas_pos = pos
+		_vecinas_vel = vel
+		_vecinas_pendiente = true
+
+	for i in cant:
+		var p := seguidoras[i]
+		if p.controlada:
+			continue    # Juega o alienta en el partido de fútbol
+		if p.bailando_emote:
+			continue    # Imita el emote de la jugadora
+		if (descansando or en_calesita != null) and p.tiene_puesto():
+			p.paso_posada(delta, _rumbo_descanso)
+			continue
+		var pos_i := pos[i]
+		var dist_j := pos_i.distance_to(jpos)
+		# Las lejanas se actualizan 1 de cada 3 frames (con delta triple)
+		var paso := delta
+		if dist_j > distancia_lejana:
+			if (_frame + i) % 3 != 0:
+				continue
+			paso = delta * 3.0
+
+		# Punto propio en la formación alrededor de la jugadora (adentro de una sala, más apretada)
+		var objetivo := jpos + (Vector3(p.desplazamiento.x, 0, p.desplazamiento.z) + atras) * escala_formacion
+		var aterrizar := j_suelo and dist_j < 7.0
+		if aterrizar:
+			objetivo.y = p.altura_suelo
+		else:
+			objetivo.y = jpos.y + p.desplazamiento.y * escala_formacion
+		# Adentro de una sala, el lugar tiene que caer adentro: si no (la jugadora cerca de la puerta o de una
+		# pared), se corre hacia el medio del cuarto, al lado de ella
+		if _sala_jugadora != null and not _sala_jugadora.contiene(objetivo, 0.35):
+			var medio := Construir.global_de(_sala_jugadora).origin
+			var al_medio := Vector3(medio.x - jpos.x, 0, medio.z - jpos.z)
+			var lado := Vector3(p.desplazamiento.x, 0, p.desplazamiento.z).normalized() * 0.45
+			objetivo = jpos + al_medio.limit_length(1.0) + lado + Vector3.UP * (objetivo.y - jpos.y)
+		# Si no ve su lugar (una pared en el medio), va por el rastro de la jugadora
+		var miga := _miga_para(p, pos_i, objetivo, i)
+		if miga != Vector3.INF:
+			objetivo = miga
+			aterrizar = false
+
+		var hacia := objetivo - pos_i
+		var largo_hacia := hacia.length()
+		var deseada := hacia.limit_length(1.0) * vel_max
+		if largo_hacia > 1.0:
+			deseada = hacia / largo_hacia * minf(vel_max + largo_hacia * 0.35, 30.0)
+		var seek := deseada - vel[i]
+
+		var acel := _sep[i] * peso_separacion + _ali[i] * peso_alineacion + _coh[i] * peso_cohesion + seek * peso_seguir
+		if aterrizar:
+			acel.y = seek.y * peso_seguir * 2.0   # Al aterrizar no se amontonan en altura
+		var nueva := vel[i] + acel * paso
+		var limite := minf(vel_max + largo_hacia * 0.35, 30.0)
+		if aterrizar and largo_hacia < 1.5:
+			limite = 2.6
+		nueva = nueva.limit_length(limite)
+
+		# Animación según cómo se mueve
+		var anim := 2
+		if p.en_suelo and aterrizar:
+			anim = 0
+			nueva.y = 0.0
+		elif j_picada and dist_j < 12.0:
+			anim = 3
+		elif nueva.y > 0.6 or nueva.length() < 3.0:
+			anim = 1
+		p.mover_como_seguidora(paso, nueva, anim)
+
+
+func _process(_delta: float) -> void:
+	if _vecinas_pendiente and not Reparto.hubo_paso():
+		_vecinas_pendiente = false
+		if _vecinas_pos.size() == seguidoras.size():
+			_mirar_vecinas(_vecinas_pos, _vecinas_vel)
+
+
+## Separación, alineación y cohesión: cada par se mira una sola vez y suma a las dos.
+func _mirar_vecinas(pos: PackedVector3Array, vel: PackedVector3Array) -> void:
+	var cant := pos.size()
 	var sep := PackedVector3Array()
 	sep.resize(cant)
 	var ali := PackedVector3Array()
@@ -711,77 +805,13 @@ func _mover_seguidoras(delta: float) -> void:
 		ali[i] += a_i
 		coh[i] += c_i
 		vecinos[i] += n_i
-
 	for i in cant:
-		var p := seguidoras[i]
-		if p.controlada:
-			continue    # Juega o alienta en el partido de fútbol
-		if p.bailando_emote:
-			continue    # Imita el emote de la jugadora
-		if (descansando or en_calesita != null) and p.tiene_puesto():
-			p.paso_posada(delta, _rumbo_descanso)
-			continue
-		var pos_i := pos[i]
-		var dist_j := pos_i.distance_to(jpos)
-		# Las lejanas se actualizan 1 de cada 3 frames (con delta triple)
-		var paso := delta
-		if dist_j > distancia_lejana:
-			if (_frame + i) % 3 != 0:
-				continue
-			paso = delta * 3.0
-
-		var a := Vector3.ZERO
-		var c := Vector3.ZERO
 		if vecinos[i] > 0:
-			a = ali[i] / vecinos[i] - vel[i]
-			c = coh[i] / vecinos[i] - pos_i
-
-		# Punto propio en la formación alrededor de la jugadora (adentro de una sala, más apretada)
-		var objetivo := jpos + (Vector3(p.desplazamiento.x, 0, p.desplazamiento.z) + atras) * escala_formacion
-		var aterrizar := j_suelo and dist_j < 7.0
-		if aterrizar:
-			objetivo.y = p.altura_suelo
-		else:
-			objetivo.y = jpos.y + p.desplazamiento.y * escala_formacion
-		# Adentro de una sala, el lugar tiene que caer adentro: si no (la jugadora cerca de la puerta o de una
-		# pared), se corre hacia el medio del cuarto, al lado de ella
-		if _sala_jugadora != null and not _sala_jugadora.contiene(objetivo, 0.35):
-			var medio := Construir.global_de(_sala_jugadora).origin
-			var al_medio := Vector3(medio.x - jpos.x, 0, medio.z - jpos.z)
-			var lado := Vector3(p.desplazamiento.x, 0, p.desplazamiento.z).normalized() * 0.45
-			objetivo = jpos + al_medio.limit_length(1.0) + lado + Vector3.UP * (objetivo.y - jpos.y)
-		# Si no ve su lugar (una pared en el medio), va por el rastro de la jugadora
-		var miga := _miga_para(p, pos_i, objetivo, i)
-		if miga != Vector3.INF:
-			objetivo = miga
-			aterrizar = false
-
-		var hacia := objetivo - pos_i
-		var largo_hacia := hacia.length()
-		var deseada := hacia.limit_length(1.0) * vel_max
-		if largo_hacia > 1.0:
-			deseada = hacia / largo_hacia * minf(vel_max + largo_hacia * 0.35, 30.0)
-		var seek := deseada - vel[i]
-
-		var acel := sep[i] * peso_separacion + a * peso_alineacion + c * peso_cohesion + seek * peso_seguir
-		if aterrizar:
-			acel.y = seek.y * peso_seguir * 2.0   # Al aterrizar no se amontonan en altura
-		var nueva := vel[i] + acel * paso
-		var limite := minf(vel_max + largo_hacia * 0.35, 30.0)
-		if aterrizar and largo_hacia < 1.5:
-			limite = 2.6
-		nueva = nueva.limit_length(limite)
-
-		# Animación según cómo se mueve
-		var anim := 2
-		if p.en_suelo and aterrizar:
-			anim = 0
-			nueva.y = 0.0
-		elif j_picada and dist_j < 12.0:
-			anim = 3
-		elif nueva.y > 0.6 or nueva.length() < 3.0:
-			anim = 1
-		p.mover_como_seguidora(paso, nueva, anim)
+			ali[i] = ali[i] / vecinos[i] - vel[i]
+			coh[i] = coh[i] / vecinos[i] - pos[i]
+	_sep = sep
+	_ali = ali
+	_coh = coh
 
 
 ## Si quedan pocas palomas sueltas en el mapa, llegan algunas volando desde afuera.

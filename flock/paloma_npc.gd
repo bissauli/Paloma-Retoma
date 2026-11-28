@@ -273,7 +273,13 @@ func _lejos_de_camara() -> bool:
 		_ref_paso = paso
 		var cam := get_viewport().get_camera_3d()
 		_ref_pos = cam.global_position if cam else Vector3.ZERO
-	return global_position.distance_squared_to(_ref_pos) > LEJOS_CAMARA * LEJOS_CAMARA
+	var p := global_position
+	var d2 := p.distance_squared_to(_ref_pos)
+	if d2 > LEJOS_CAMARA * LEJOS_CAMARA:
+		return true
+	# Cerca pero fuera de cuadro tampoco se nota
+	var camara := get_viewport().get_camera_3d()
+	return d2 > 64.0 and camara != null and not camara.is_position_in_frustum(p)
 
 
 ## Mueve la paloma sin atravesar el mundo: un rayo desde el cuerpo hasta un poco más allá

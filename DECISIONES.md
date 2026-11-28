@@ -618,3 +618,29 @@ Textura y lugares para posarse a media altura (Fase 2, `world/nivel_medio.gd`, `
 - Las **carteleras** usan el shader cozy (`fondo_alfa`: lo transparente toma el color del panel) y el **agua** de las fuentes, `shaders/agua.gdshader` (sin luz del motor; sigue la luz del cielo).
 - Las **texturas de los interiores** se pintan por código a 128 px en la web (256 en la PC).
 - **Descarga**: el `.pck` pasó de 48 a 24 MB. `capturas_v2/` tiene `.gdignore`; el preset Web no lleva `assets/loading/` (la web usa la pantalla de carga de la página) ni las carpetas de herramientas; las carteleras se importan a 1024 px como mucho, con compresión con pérdida. Una imagen nueva en `assets/carteleras/` hay que ajustarla igual en la pestaña Importar.
+
+## Fluidez: 60 FPS en la web y 144 en la PC (2026-11-28)
+- **La web frenaba la placa en cada cuadro**: el motor pregunta `gl.getParameter(SCISSOR_TEST)` al presentar cada cuadro y esa consulta costaba ~12 de 18 ms. Un script en `html/head_include` la contesta desde memoria (sigue los `enable`/`disable`): de ~53 a 70-80 FPS en Chrome con una RX 7800 XT. Hay que reexportar `docs/` para que llegue.
+- **Los cuadros largos eran los que traían un paso de física**. Lo que no mueve nada se reparte en los cuadros sin paso (`world/reparto.gd`): poses de la gente, decisiones de los autos, fuerzas entre palomas de la bandada y animación de las palomas lejanas.
+- Además: los autos deciden ~20 veces por segundo (y avanzan en cada paso), la gente a más de 20 m o fuera de cuadro se calcula salteada, los objetos golpeables quietos no tienen `_process`, las palomas NPC animan como mucho ~80 veces por segundo y el esquive de la gente no repite rayos si el camino estaba libre.
+- **PC** (Alta, cómic, 1080p, RX 7800 XT, con otros programas abiertos): el p99 bajó de 9-11 ms a 7,5-10 ms y los cuadros de más de 6,94 ms pasaron de 5-13 % a 2-9 % (peor: tormenta de noche). Todavía no son 144 FPS estables.
+- **Medir**: `tests/bench_juego.tscn` (mismo mapa en cada corrida; p99 y cuadros que se pasan). No usar `gpu` en la web: pedir los tiempos de dibujado distorsiona todo. Con tope de FPS los números salen distorsionados por el limitador.
+- **Pendiente**: las pruebas automáticas no se corrieron con estos cambios. En una sola medición, la web con el 3D a escala 1 (sin bajar a 720p) dio 139 FPS contra 72: confirmarlo antes de cambiar nada. Quedan tirones sueltos de 0,25 a 1,4 s en la web.
+
+## Recorte de lo que casi no se ve (2026-11-28)
+- `world/recorte.gd` revisa de a poco (cada cosa ~4 veces por segundo): la gente a más de 40 m y las palomas NPC a más de 22 m no proyectan sombra (todas las plataformas).
+- **Oclusión en la web**: la plantilla web oficial de Godot viene sin occlusion culling, así que gente, palomas NPC, autos y carteles que un edificio tapa se esconden a mano, con rayos contra las mismas cajas que usa la oclusión de la PC (capa de física 256). No se esconde nada a menos de 18 m ni fuera de cuadro. Los edificios de la plaza no tienen cajas que tapen. La mejora completa exige compilar la plantilla con `module_raycast_enabled=yes`.
+- **LOD** en la web y el teléfono: `mesh_lod_threshold` 3 en vez de 1. Alcanza a los modelos importados sin fusionar (edificios detallados, autos, palomas, animales).
+- No se adelantó el cambio a los edificios `_lejos`: su versión simple está fusionada en bloques de 96 m y la distancia se mide al bloque, no al edificio, así que acercar el cambio puede dejar huecos o dibujar las dos versiones.
+- **Sin medir ni probar en el juego**: sólo se comprobó que los scripts compilan.
+
+## Más recortes en la web y precompilado (2026-11-28, sin medir)
+- El precompilado del menú dibuja además lo que recién aparece jugando: los materiales del mundo bajo una luz local con y sin sombra (las salas), las luces de la noche, carteles que miran a la cámara y materiales sin luz. Sospecha a confirmar: de ahí salían las pausas de 0,25 a 1,4 s en la web. Alarga un poco la carga.
+- Web: en calidad Media las sombras del sol llegan a 75 m (antes 110); la gente se dibuja hasta 75 m (antes 100), los carteles hasta 50 m (antes 70-75) y los perros y gatos hasta 70 m (en PC, 120 m). Los animales a más de 30 m no proyectan sombra.
+- La interfaz y el cielo ya recalculaban sólo lo necesario: no se tocaron.
+
+## Comparativa web de estas rondas (2026-11-28)
+- Chrome sin ventana, RX 7800 XT, calidad Media, **con un juego abierto en la PC** (los valores absolutos salen bajos; sirve la diferencia). Dos corridas alternadas contra `df8913a`: de 35-40 a 51-63 FPS; los cuadros por debajo de 60 FPS bajaron de ~97-100 % a 42-74 %.
+- La misma build con el 3D a escala 1 (una corrida): 100-139 FPS y 0,1-2,4 % de cuadros por debajo de 60. Bajar a 720p sale más caro que dibujar a resolución completa en esta PC. Falta decidirlo y probarlo en una placa floja.
+- **El precompilado nuevo no quitó los tirones** (hasta ~0,36 s con la bandada y ~1,6 s cruzando la ciudad, igual que antes): la causa era otra. Carga: ~35 s antes y ~34 s después, dentro del ruido.
+- PC sin medir tras las últimas rondas. De las 44 pruebas automáticas se corrieron 9: pasan salvo `test_avisos_mision` (3 fallas, las mismas que ya tenía `main`).

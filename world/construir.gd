@@ -266,7 +266,7 @@ static func cartel(padre: Node, pos: Vector3, texto: String, color_texto := Colo
 	l.double_sided = false
 	# Cada texto es un dibujo aparte y de lejos no se lee: se deja de dibujar pasados 70 m (quien lo necesite
 	# distinto lo pisa después, como Ciudad._texto)
-	l.visibility_range_end = 70.0
+	l.visibility_range_end = 50.0 if OS.has_feature("web") else 70.0
 	l.visibility_range_end_margin = 4.0
 	if mirar_camara:
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED

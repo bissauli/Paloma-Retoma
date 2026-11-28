@@ -24,6 +24,11 @@ const ESQUIVE_ANGULOS := [0.0, 0.6, -0.6, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2]
 var _lado_esquive := 1.0             ## Lado por el que viene rodeando (para no dudar de un lado al otro)
 var _t_trabado := 0.0                ## Cuánto lleva sin poder avanzar de frente
 var _t_sin_esquive := 0.0            ## Si se trabó demasiado, un rato camina derecho (mejor atravesar que quedar clavado)
+## Los rayos de _libre miran por lo menos 1 m adelante: si daban libre, se puede avanzar este tanto sin
+## volver a tirarlos (siempre que no cambie de dirección)
+const MARGEN_LIBRE := 0.2
+var _margen_libre := 0.0
+var _dir_libre := Vector3.ZERO
 
 # Separación entre la gente que camina: nadie se encima con nadie (antes los oficinistas de una misma
 # oleada caminaban todos en el mismo lugar, como uno solo, y los que huían se apilaban contra la pared).
@@ -163,12 +168,19 @@ func _paso_libre(delta: float) -> Vector3:
 	if _t_sin_esquive > 0.0:
 		_t_sin_esquive -= delta
 		return paso
-	var espacio := get_world_3d().direct_space_state
 	var dir := paso.normalized()
+	if _margen_libre > 0.0 and dir.dot(_dir_libre) > 0.97:
+		_margen_libre -= paso.length()
+		_t_trabado = maxf(_t_trabado - delta * 2.0, 0.0)
+		return paso
+	var espacio := get_world_3d().direct_space_state
 	var alcance := ESQUIVE_RADIO + maxf(paso.length(), 0.6)
 	if _libre(espacio, dir, alcance):
 		_t_trabado = maxf(_t_trabado - delta * 2.0, 0.0)
+		_margen_libre = MARGEN_LIBRE
+		_dir_libre = dir
 		return paso
+	_margen_libre = 0.0
 	# Hay algo: prueba hacia los costados (primero del lado por el que ya venía rodeando)
 	for a: float in ESQUIVE_ANGULOS:
 		if a == 0.0:

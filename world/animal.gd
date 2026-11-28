@@ -30,6 +30,7 @@ var pista := PackedVector3Array()
 var obstaculos: Array = []
 
 var _anim: AnimationPlayer
+var _mallas: Array[GeometryInstance3D] = []
 var _actual := ""
 var _estado := "parado"       ## parado, yendo, una_vez, circuito
 var _t := 0.0
@@ -50,6 +51,14 @@ var _eventos: Array = []      ## [[distancia sobre la pista, tipo], ...]
 var _saltos_hechos := {}
 
 
+## La sombra, sólo de cerca (la decide Recorte).
+func proyectar_sombra(si: bool) -> void:
+	var modo := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if si else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for m in _mallas:
+		if m.cast_shadow != modo:
+			m.cast_shadow = modo
+
+
 func _ready() -> void:
 	add_to_group("animales")
 	_y = position.y
@@ -62,7 +71,11 @@ func _ready() -> void:
 	var mallas: Array = []
 	for m: MeshInstance3D in modelo.find_children("*", "MeshInstance3D", true, false):
 		m.material_override = Kit.material()
+		# Miden menos de un metro: de lejos no se dibujan
+		m.visibility_range_end = 70.0 if OS.has_feature("web") else 120.0
+		m.visibility_range_end_margin = 4.0
 		mallas.append(m)
+		_mallas.append(m)
 	Ajustes.registrar_sombra_dinamica(mallas)
 	_anim = modelo.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	for n: String in CICLOS:

@@ -71,8 +71,11 @@ var _skel: Skeleton3D
 var _cuerpo_mi: MeshInstance3D
 var _sombrero_mi: MeshInstance3D
 var _idx := {}
-var _rest_g := {}                          ## hueso -> Basis global de reposo
-var _rest_l := {}                          ## hueso -> Quaternion local de reposo
+var _rest_g := {}                          ## hueso -> giro global de reposo (Quaternion)
+var _antes := {}                           ## hueso -> giro local de reposo por la inversa del global (ver _rot)
+var _pose_pendiente := false               ## Toca rearmar la pose (se hace en _process, ver Reparto)
+var _pose_esperando := false
+var _pose_velocidad := 0.0
 var _rest_pos := Vector3.ZERO              ## posición de reposo de la cadera
 var _fase := 0.0
 var _arriba := 0.0                         ## brazos levantados (0..1)
@@ -86,6 +89,7 @@ var _escala := 1.0
 var _act_cur := ""                         ## Actividad que se está mostrando (la que se pidió, cuando termina el fundido)
 var _act_w := 0.0                          ## Cuánto pesa la actividad en la pose (0..1)
 var _t_act := 0.0
+var tapado := false                        ## Un edificio la esconde (ver Recorte): ni se dibuja ni se posa
 var _salteados := 0                        ## Cuadros sin rearmar la pose (los que están lejos se animan menos seguido)
 
 
@@ -159,17 +163,21 @@ func _armar() -> void:
 			color_accesorio = Color(String(_datos.get("color_sombrero", "#ffffff")))
 	if not tiene_sombrero():
 		accesorio = "ninguno"
-	# Una persona a más de 100 m (28 px de alto) no se dibuja: son ~170 personas y cada una pesa varios dibujos
+	# Una persona a más de 100 m (28 px de alto) no se dibuja: son ~170 personas y cada una pesa varios dibujos.
+	# En la web, desde los 75 m
 	for g in sombras:
-		g.visibility_range_end = 100.0
+		g.visibility_range_end = 75.0 if OS.has_feature("web") else 100.0
 		g.visibility_range_end_margin = 6.0
 	Ajustes.registrar_sombra_dinamica(sombras)
 	for i in HUESOS.size():
 		var b := _skel.find_bone(HUESOS[i])
 		_idx[HUESOS[i]] = b
-		_rest_g[HUESOS[i]] = _skel.get_bone_global_rest(b).basis.orthonormalized()
-		_rest_l[HUESOS[i]] = _skel.get_bone_rest(b).basis.get_rotation_quaternion()
+		var global_q := _skel.get_bone_global_rest(b).basis.orthonormalized().get_rotation_quaternion()
+		_rest_g[HUESOS[i]] = global_q
+		_antes[HUESOS[i]] = _skel.get_bone_rest(b).basis.get_rotation_quaternion() * global_q.inverse()
 	_rest_pos = _skel.get_bone_rest(_idx["cadera"]).origin
+	# Cada persona arranca la cuenta en otro lado: si no, las lejanas rearman la pose todas juntas
+	_salteados = int(get_instance_id() % 6)
 	_aplicar_pose(0.0, 0.0)
 
 
@@ -272,9 +280,9 @@ func _crear_cuerpo_fisico() -> void:
 ## ------------------------------------------------------------------ pose
 ## Gira el hueso con una rotación dada en ejes del modelo (x: adelante/atrás, y: girar, z: de costado).
 func _rot(hueso: String, euler: Vector3) -> void:
-	var rg: Basis = _rest_g[hueso]
-	var q := (rg.inverse() * Basis.from_euler(euler) * rg).get_rotation_quaternion()
-	_skel.set_bone_pose_rotation(_idx[hueso], (_rest_l[hueso] as Quaternion) * q)
+	# reposo local * (inversa del global * giro * global), con la primera parte calculada una sola vez
+	_skel.set_bone_pose_rotation(_idx[hueso],
+		(_antes[hueso] as Quaternion) * Quaternion.from_euler(euler) * (_rest_g[hueso] as Quaternion))
 
 
 ## Largo del muslo (de la cadera a la rodilla), ya con la estatura: sentado, cuánto adelante de la cadera
@@ -508,19 +516,60 @@ func animar(delta: float, velocidad: float, agitado := false) -> void:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if cam:
 		var d2 := cam.global_position.distance_squared_to(global_position)
-		if d2 > 3600.0:
+		if d2 > 3600.0 or (d2 > 36.0 and not cam.is_position_in_frustum(global_position + Vector3.UP)):
 			cada = 6
 		elif d2 > 625.0:
 			cada = 3
 		elif d2 > 225.0:
 			cada = 2
-		elif not cam.is_position_in_frustum(global_position + Vector3.UP):
-			cada = 3
+	if tapado:
+		return
 	_salteados += 1
 	if _salteados < cada:
 		return
 	_salteados = 0
-	_aplicar_pose(velocidad, delta)
+	_pose_velocidad = velocidad
+	if not is_inside_tree() or _pose_pendiente:
+		# Fuera de la escena (se está armando), o la anterior quedó sin hacer: ahora mismo
+		_pose_al_dia(delta)
+	else:
+		_pose_pendiente = true
+		_pose_esperando = false
+		set_process(true)
+
+
+## La pose pendiente, en un cuadro sin paso de física si se puede (esperando a lo sumo uno).
+func _process(delta: float) -> void:
+	if not _pose_pendiente:
+		set_process(false)
+		return
+	if Reparto.hubo_paso() and not _pose_esperando:
+		_pose_esperando = true
+		return
+	_pose_al_dia(delta)
+
+
+func _pose_al_dia(delta: float) -> void:
+	_pose_pendiente = false
+	set_process(false)
+	_aplicar_pose(_pose_velocidad, delta)
+
+
+## Un edificio la tapa (o dejó de taparla): sólo se esconde el dibujo; para el juego sigue estando.
+func tapar(si: bool) -> void:
+	if si == tapado or _raiz == null:
+		return
+	tapado = si
+	_raiz.visible = not si
+	if not si:
+		_salteados = 6      # Que se pose en el primer paso, no con la pose vieja
+
+
+func proyectar_sombra(si: bool) -> void:
+	var modo := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if si else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for g: GeometryInstance3D in [_cuerpo_mi, _sombrero_mi]:
+		if g and g.cast_shadow != modo:
+			g.cast_shadow = modo
 
 
 ## Altura (local, en metros) de la coronilla: de donde sale volando el sombrero.

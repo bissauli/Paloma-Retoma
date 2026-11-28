@@ -106,6 +106,7 @@ func _ready() -> void:
 		color = TIPOS.get(tipo, TIPOS["taza"])["color"]
 	_armar()
 	set_physics_process(false)
+	set_process(false)      # Sólo después de un golpe (ver golpear)
 
 
 ## Guarda dónde está (para volver ahí).
@@ -121,6 +122,8 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	_t_sonido = maxf(_t_sonido - delta, 0.0)
 	if not golpeado:
+		if _t_sonido <= 0.0:
+			set_process(false)
 		return
 	_t_vuelta -= delta
 	if _t_vuelta > 0.0:
@@ -156,6 +159,7 @@ func golpear(dir: Vector3, fuerza := 1.0) -> bool:
 		if not body_entered.is_connected(_al_chocar):   # (al volver a su lugar queda conectada)
 			body_entered.connect(_al_chocar)
 	set_physics_process(true)
+	set_process(true)
 	_t_vuelta = VIDA_SOMBRERO if desechable else TIEMPO_VUELTA
 	return true
 
@@ -182,6 +186,7 @@ func romper() -> void:
 		return
 	roto = true
 	golpeado = true
+	set_process(true)
 	_t_vuelta = TIEMPO_VUELTA
 	AudioManager.reproducir_en("romper", global_position, -3.0)
 	Logros.sumar("rotos")

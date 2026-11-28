@@ -21,6 +21,9 @@ var velocidad := 0.0
 var velocidad_crucero := 11.0
 var bocina_enfriamiento := 0.0
 var ruta := 0                  ## Índice de su ruta en world/transito.gd
+var deseada := 0.0            ## A cuánto quiere ir (world/transito.gd lo vuelve a decidir cada tanto)
+var decision_pendiente := false   ## Le toca decidir (world/transito.gd lo hace en un cuadro tranquilo)
+var t_decidir := -1.0         ## Cuánto falta para volver a decidirlo (-1: todavía no decidió nunca)
 var espera := 0.0              ## Segundos seguidos casi parado (si pasan muchos, ignora los cruces para destrabarse)
 
 var _ruedas: Array[Node3D] = []

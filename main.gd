@@ -34,6 +34,9 @@ func _ready() -> void:
 	var ambiente_zonas := AmbienteZonas.new()
 	ambiente_zonas.name = "AmbienteZonas"
 	add_child(ambiente_zonas)
+	var recorte := Recorte.new()      # Menos dibujos: sombras lejanas y, en la web, lo tapado
+	recorte.name = "Recorte"
+	add_child(recorte)
 	# Versión para teléfonos: joystick, botones y deslizar para mirar (se ocultan con el menú)
 	if Ajustes.movil:
 		var tactiles := ControlesTactiles.new()
