@@ -53,6 +53,10 @@ var sala_nodo: Node3D                   ## El nodo con todo lo de la sala (ver _
 var _interior: Array[VisualInstance3D] = []
 var _interior_listo := false
 var _interior_visible := true
+## Mientras corre el precalentado de shaders (ver PrecalentarShaders): todas las salas muestran lo de
+## adentro y prenden la luz (con sombra si "precalentar_sombra"), aunque la paloma esté lejos.
+static var precalentando := false
+static var precalentar_sombra := false
 var textos: Array[String] = []
 var lado_callejon := 1.0      ## Hacia dónde dobla al salir al callejón (+1 = +X local)
 var activa := false
@@ -207,10 +211,11 @@ func _physics_process(delta: float) -> void:
 	if j == null:
 		return
 	var cerca := global_position.distance_to(j.global_position) < 34.0
-	_mostrar_interior(cerca or activa or _corriendo)
+	_mostrar_interior(cerca or activa or _corriendo or precalentando)
 	if luz:
-		luz.visible = cerca
-		luz.shadow_enabled = activa   # Sombras de los muebles sólo mientras pasa la paloma (cuestan)
+		luz.visible = cerca or precalentando
+		# Sombras de los muebles sólo mientras pasa la paloma (cuestan)
+		luz.shadow_enabled = activa or (precalentando and precalentar_sombra)
 	if cerca or activa:
 		_animar_colgantes(delta)
 	if _corriendo:

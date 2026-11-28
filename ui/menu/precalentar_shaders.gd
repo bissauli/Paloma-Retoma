@@ -52,15 +52,47 @@ func precalentar(jugador: Node3D, camara_juego: Camera3D) -> void:
 				vistas.append(Transform3D.IDENTITY.translated(desde).looking_at(hacia, Vector3.UP))
 	var arriba := centro + Vector3.UP * 140.0
 	vistas.append(Transform3D.IDENTITY.translated(arriba).looking_at(centro, Vector3.FORWARD))
+	var de_ciudad := vistas.size()
+	# Adentro de cada sala: lo de adentro se esconde con la paloma lejos y las paredes lo tapan desde
+	# afuera (oclusión), así que ninguna vista de arriba lo dibujaba. La primera vez que se entraba a una
+	# sala la partida se trababa más de un segundo. Dos vistas por sala: hacia el fondo con la luz de la
+	# sala, y hacia la fachada con la luz con sombra (la de la cinemática).
+	var salas: Array[CasaEnterable] = []
+	for n in get_tree().get_nodes_in_group("casa_enterable"):
+		if n is CasaEnterable:
+			salas.append(n)
+	for c in salas:
+		var z := c.fondo / 2.0 - CasaEnterable.ESPESOR - 0.4
+		var desde := c.global_transform * Vector3(0.0, 2.2, z)
+		vistas.append(Transform3D.IDENTITY.translated(desde).looking_at(c.global_transform * Vector3(0.0, 0.8, -z), Vector3.UP))
+		desde = c.global_transform * Vector3(0.0, 2.2, -z)
+		vistas.append(Transform3D.IDENTITY.translated(desde).looking_at(c.global_transform * Vector3(0.0, 0.8, z), Vector3.UP))
 
+	CasaEnterable.precalentando = true
 	for i in vistas.size():
 		cam.global_transform = vistas[i]
-		# Las muestras sólo en la última vista (a 140 m de altura): ahí no las ve ninguna otra cámara
-		muestras.visible = i == vistas.size() - 1
+		# Las muestras sólo en la última vista de la ciudad (a 140 m de altura): ahí no las ve ninguna otra cámara
+		muestras.visible = i == de_ciudad - 1
+		if i >= de_ciudad:
+			_preparar_sala(salas[(i - de_ciudad) / 2], (i - de_ciudad) % 2 == 1)
 		# Un cuadro por vista (process_frame también llega sin renderer, en las pruebas headless)
 		await get_tree().process_frame
+	CasaEnterable.precalentando = false
+	CasaEnterable.precalentar_sombra = false
 	terminado.emit()
 	queue_free()
+
+
+## La sala con todo lo de adentro a la vista y la luz prendida (con o sin sombra), en el acto: su
+## _physics_process no corre en todos los cuadros.
+func _preparar_sala(c: CasaEnterable, sombra: bool) -> void:
+	if not is_instance_valid(c):
+		return
+	CasaEnterable.precalentar_sombra = sombra
+	c._mostrar_interior(true)
+	if c.luz:
+		c.luz.visible = true
+		c.luz.shadow_enabled = sombra
 
 
 ## Materiales que no existen hasta que pasa algo en la partida (el anillo del arrullo, las rayas
