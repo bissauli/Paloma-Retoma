@@ -93,6 +93,7 @@ body {
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 <link rel="manifest" href="index.manifest.json">
+<script>(function(){var P=window.WebGL2RenderingContext&&WebGL2RenderingContext.prototype;if(!P){return;}var SCISSOR=0x0C11,puesto=new WeakMap(),en=P.enable,des=P.disable,pedir=P.getParameter;P.enable=function(c){if(c===SCISSOR){puesto.set(this,true);}return en.call(this,c);};P.disable=function(c){if(c===SCISSOR){puesto.set(this,false);}return des.call(this,c);};P.getParameter=function(p){if(p===SCISSOR){return puesto.get(this)===true;}return pedir.call(this,p);};})();</script>
 <script>if(window.crossOriginIsolated){sessionStorage.removeItem('recargaHilos');}else if(window.isSecureContext&&'serviceWorker' in navigator){navigator.serviceWorker.ready.then(function(){if(!sessionStorage.getItem('recargaHilos')){sessionStorage.setItem('recargaHilos','1');window.location.reload();}});}</script>
 <style>#girar{display:none;position:fixed;inset:0;z-index:100;background:#1d1a2b;color:#fffaf0;font:600 22px sans-serif;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;line-height:1.5}#girar b{font-size:56px;display:block;transform:rotate(90deg)}@media (orientation:portrait) and (pointer:coarse){#girar{display:flex}}</style>
 <script>window.addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.id='girar';d.innerHTML='<b>&#8635;</b>Girá el teléfono<br>para jugar a Paloma Retoma';document.body.appendChild(d);});var pantallaPedida=false;document.addEventListener('touchend',function(){if(pantallaPedida)return;pantallaPedida=true;var e=document.documentElement;var r=e.requestFullscreen||e.webkitRequestFullscreen;if(!r)return;try{var p=r.call(e);if(p&&p.then){p.then(function(){if(screen.orientation&&screen.orientation.lock){screen.orientation.lock('landscape').catch(function(){});}}).catch(function(){});}}catch(x){}});</script>
@@ -117,7 +118,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":45353356,"index.wasm":38820072},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":21179948,"index.wasm":38820072},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = true;
 const engine = new Engine(GODOT_CONFIG);
 
