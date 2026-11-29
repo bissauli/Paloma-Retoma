@@ -25,7 +25,7 @@ func _ready() -> void:
 
 func _nueva_partida() -> void:
 	var main := _crear_main()
-	await _frames(30)
+	await _esperar_menu(main)
 	var j: PalomaJugador = main.get_node("Paloma")
 	var menu: MenuPrincipal = main.menu
 	var cam: CamaraMenu = main.camara_menu
@@ -127,7 +127,7 @@ func _continuar() -> void:
 	cfg.save(GameState.archivo_partida)
 
 	var main := _crear_main()
-	await _frames(30)
+	await _esperar_menu(main)
 	var menu: MenuPrincipal = main.menu
 	_check("con partida guardada aparece CONTINUAR", menu._fila(menu.botones[0]).visible)
 	menu.botones[0].pressed.emit()
@@ -161,6 +161,12 @@ func _buses_y_brillo() -> void:
 	Ajustes.aplicar_brillo(env)
 	_check("el brillo se aplica al entorno", env.adjustment_enabled and is_equal_approx(env.adjustment_brightness, 1.3))
 	Ajustes.brillo = b
+
+
+## El menú aparece cuando termina el precalentado (un cuadro por vista de la ciudad y de cada sala).
+func _esperar_menu(main: Node) -> void:
+	await main.listo
+	await _frames(30)
 
 
 func _crear_main() -> Node:

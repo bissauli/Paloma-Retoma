@@ -30,6 +30,13 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	_check("al empezar apunta a Doña Rosa", _principales() == ["dona_rosa"])
 	GameState.tutorial_hecho = true
+	GameState.actualizar_objetivo()
+	_check("después del tutorial la historia apunta a Doña Rosa", _principales() == ["npc_dona_rosa"])
+	# Lo que sigue es el recorrido por la bandada, con las misiones ya hechas
+	var hechas := {}
+	for id: String in CatalogoMisiones.MISIONES:
+		hechas[id] = {"estado": "completada", "progreso": []}
+	Misiones.desde_dict({"misiones": hechas})
 	GameState.bandada = 0
 	GameState.comida = 0
 	GameState.actualizar_objetivo()

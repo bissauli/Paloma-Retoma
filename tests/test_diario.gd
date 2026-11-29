@@ -23,6 +23,7 @@ func _ready() -> void:
 	await _frames(2)
 	_check("sin misiones muestra el aviso", _textos(diario).any(func(t: String) -> bool: return t.contains("No tenés misiones")))
 
+	GameState.bandada = 3      # El otro objetivo (tres palomas) ya cumplido
 	Misiones.aceptar("migas_rosa")
 	Misiones.notificar("miga", 3)
 	diario.refrescar()

@@ -21,6 +21,7 @@ var _aceptada_ms := {}   ## id -> cuándo se aceptó (el primer "avance" de una 
 
 func _ready() -> void:
 	GameState.bandada_cambio.connect(func(_n: int) -> void: _revisar_estado_bandada())
+	GameState.carga_cambio.connect(_revisar_carga)
 	_aviso = AvisoMision.new()
 	add_child(_aviso)
 	mision_cambio.connect(_avisar_estado)
@@ -96,6 +97,23 @@ func marcador(personaje: String) -> String:
 	return "..." if hay_en_curso else ""
 
 
+## La misión por la que va la historia: la primera de la cadena sin completar ("" = todas hechas).
+func actual() -> String:
+	for id: String in CatalogoMisiones.MISIONES:
+		if estado(id) != COMPLETADA:
+			return id
+	return ""
+
+
+## Índice del primer objetivo sin cumplir (-1 = todos cumplidos).
+func pendiente(id: String) -> int:
+	var lista := objetivos(id)
+	for i in lista.size():
+		if int(lista[i]["actual"]) < int(lista[i]["meta"]):
+			return i
+	return -1
+
+
 ## A dónde apunta la brújula por las misiones en curso (se suma a los destinos de GameState).
 func destinos() -> Array:
 	var lista: Array = []
@@ -105,9 +123,11 @@ func destinos() -> Array:
 		if estado(id) == LISTA:
 			grupo = "npc_" + String(m.get("entrega", m.get("dador", "")))
 		else:
-			grupo = String(m.get("destino", ""))
+			var i := pendiente(id)
+			if i >= 0:
+				grupo = String(m["objetivos"][i].get("destino", ""))
 		if grupo != "":
-			lista.append({"grupo": StringName(grupo), "nombre": m.get("titulo", ""), "principal": false})
+			lista.append({"grupo": StringName(grupo), "nombre": m.get("titulo", ""), "principal": true})
 	return lista
 
 
@@ -124,6 +144,7 @@ func aceptar(id: String) -> bool:
 	_aceptada_ms[id] = Time.get_ticks_msec()
 	mision_cambio.emit(id, ACTIVA)
 	_revisar_estado_bandada()
+	_revisar_carga(GameState.carga)
 	_revisar(id)
 	GameState.actualizar_objetivo()
 	return true
@@ -145,6 +166,32 @@ func notificar(clave: String, cantidad := 1) -> void:
 				progreso_cambio.emit(id, i)
 		if cambio:
 			_revisar(id)
+			GameState.actualizar_objetivo()
+
+
+## Los objetivos de tipo "carga" siguen a lo que la paloma lleva en el pico. Si lo pierde con la misión
+## lista (la atraparon, la espantó el mozo, cargó la partida), vuelve a activa y la brújula a la comida.
+func _revisar_carga(carga: String) -> void:
+	for id: String in _misiones:
+		if estado(id) != ACTIVA and estado(id) != LISTA:
+			continue
+		var datos: Array = CatalogoMisiones.mision(id).get("objetivos", [])
+		var progreso: Array = _misiones[id]["progreso"]
+		for i in datos.size():
+			if datos[i].get("tipo", "") != "carga":
+				continue
+			var tiene := 1 if carga == String(datos[i].get("clave", "")) else 0
+			if int(progreso[i]) == tiene:
+				continue
+			progreso[i] = tiene
+			if tiene == 1:
+				progreso_cambio.emit(id, i)
+				_revisar(id)
+			else:
+				_misiones[id]["estado"] = ACTIVA
+				if GameState.en_partida:
+					_aviso.mostrar(tr(String(CatalogoMisiones.mision(id).get("titulo", id))).to_upper(),
+						tr("¡Se te cayó! Volvé a buscarlo"), id, AvisoMision.CIAN, 3.0)
 
 
 ## Cobra la recompensa de una misión lista. Devuelve false si no estaba lista.
@@ -169,6 +216,7 @@ func _revisar_estado_bandada() -> void:
 				progreso_cambio.emit(id, i)
 		if cambio:
 			_revisar(id)
+	# El objetivo del HUD lo actualiza GameState.registrar_seguidora, después de este aviso
 
 
 ## Si ya se cumplieron todos los objetivos: queda lista (o se completa sola si no hay a quién volver).

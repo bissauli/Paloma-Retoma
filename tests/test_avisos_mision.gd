@@ -19,6 +19,7 @@ func _ready() -> void:
 	var av: AvisoMision = Misiones._aviso
 	_check("hay partida en curso", GameState.en_partida)
 
+	GameState.bandada = 3      # El otro objetivo (tres palomas) ya cumplido
 	Misiones.aceptar("migas_rosa")
 	_check("aceptar muestra un cartel", av.cantidad() == 1 and _textos(av).has("MISIÓN ACEPTADA"))
 	await get_tree().create_timer(0.6).timeout
@@ -31,7 +32,7 @@ func _ready() -> void:
 		and _textos(av).any(func(t: String) -> bool: return t.begins_with("Volvé con")))
 	Misiones.entregar("migas_rosa")
 	_check("completar muestra la recompensa", _textos(av).has("MISIÓN COMPLETADA")
-		and _textos(av).any(func(t: String) -> bool: return t.contains("+2 de comida")))
+		and _textos(av).any(func(t: String) -> bool: return t.contains("+3 de comida")))
 	await get_tree().create_timer(5.5).timeout
 	_check("los carteles se apagan solos", av.cantidad() == 0)
 

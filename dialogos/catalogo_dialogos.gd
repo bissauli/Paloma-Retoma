@@ -37,6 +37,10 @@ const PERSONAJES := {
 			"fondo": Color(0.22, 0.04, 0.3),
 		},
 		"dialogos": [
+			{"si": "mision:respeto_remate:lista", "dialogo": "remate_entrega"},
+			{"si": "mision:respeto_remate:activa", "dialogo": "remate_recordatorio"},
+			{"si": "mision:respeto_remate:completada", "dialogo": "remate_despues"},
+			{"si": ["mision:asado_ruffus:completada", "mision:respeto_remate:nueva"], "dialogo": "remate_pedido"},
 			{"si": "!bandera:remate_hablado", "dialogo": "remate_primera"},
 			{"dialogo": "remate_saludo"},
 		],
@@ -54,9 +58,10 @@ const PERSONAJES := {
 		},
 		"dialogos": [
 			{"si": ["mision:asado_ruffus:lista", "carga:asado"], "dialogo": "ruffus_entrega"},
-			{"si": "mision:asado_ruffus:lista", "dialogo": "ruffus_sin_asado"},
 			{"si": "mision:asado_ruffus:activa", "dialogo": "ruffus_recordatorio"},
+			{"si": ["mision:asado_ruffus:completada", "mision:respeto_remate:completada"], "dialogo": "ruffus_final"},
 			{"si": "mision:asado_ruffus:completada", "dialogo": "ruffus_despues"},
+			{"si": "!mision:migas_rosa:completada", "dialogo": "ruffus_antes"},
 			{"si": "!bandera:ruffus_hablado", "dialogo": "ruffus_primera"},
 			{"dialogo": "ruffus_saludo"},
 		],
@@ -67,6 +72,7 @@ const PERSONAJES := {
 		"dialogos": [
 			{"si": "mision:migas_rosa:lista", "dialogo": "rosa_entrega"},
 			{"si": "mision:migas_rosa:activa", "dialogo": "rosa_recordatorio"},
+			{"si": ["mision:migas_rosa:completada", "mision:asado_ruffus:nueva"], "dialogo": "rosa_ruffus"},
 			{"si": "mision:migas_rosa:completada", "dialogo": "rosa_despues"},
 			{"dialogo": "rosa_saludo"},
 		],
@@ -145,6 +151,45 @@ const DIALOGOS := {
 			},
 		},
 	},
+	"remate_pedido": {
+		"inicio": "hola",
+		"nodos": {
+			"hola": {
+				"texto": "Así que le llevaste el asado al perro viejo... En el barrio las noticias vuelan. Más que vos.",
+				"hace": "bandera:remate_hablado",
+				"va": "trato",
+			},
+			"trato": {
+				"texto": "Hagamos un trato: demostrame que tenés banda. Levantá el choripán de la avenida y volvé con quince palomas.",
+				"opciones": [
+					{"texto": "Trato hecho, Don Remate.", "va": "gracias", "hace": "mision_aceptar:respeto_remate"},
+					{"texto": "Lo voy a pensar", "va": ""},
+				],
+			},
+			"gracias": {"texto": "Así me gusta. Andá, andá. Y si te preguntan quién cuenta los mejores chistes, ya sabés."},
+		},
+	},
+	"remate_recordatorio": {
+		"inicio": "inicio",
+		"nodos": {"inicio": {"texto": "Choripán y quince palomas. Con menos que eso no se llega ni a la esquina, creeme."}},
+	},
+	"remate_entrega": {
+		"inicio": "respeto",
+		"nodos": {
+			"respeto": {
+				"texto": "Choripán, banda y todo... Está bien, te ganaste mi respeto. Y no se lo doy a cualquiera.",
+				"hace": "mision_entregar:respeto_remate",
+				"va": "plan",
+			},
+			"plan": {"texto": "Tomá estas migas del peaje. Juntá treinta palomas: los granaderos se distraen con tanta pluma, y el balcón es tuyo.",
+				"va": "chiste"},
+			"chiste": {"texto": "¿Sabés qué le dijo una paloma a la otra en el balcón? ¡Qué vista... y sin pagar alquiler! Jajaja. Andá nomás."},
+		},
+	},
+	"remate_despues": {
+		"inicio": "inicio",
+		"nodos": {"inicio": {"texto": "¿Todavía acá? Treinta palomas y al balcón. Yo te aplaudo desde la terraza."}},
+	},
 	"ruffus_saludo": {
 		"inicio": "inicio",
 		"nodos": {
@@ -166,24 +211,34 @@ const DIALOGOS := {
 			"gracias": {"texto": "¡Qué buena paloma! La parrilla está cerca del Obelisco, en el medio de la plaza. Yo te espero acá... haciéndome el dormido."},
 		},
 	},
+	"ruffus_antes": {
+		"inicio": "inicio",
+		"nodos": {"inicio": {"texto": "Guau... estoy en plena siesta, palomita. Doña Rosa anda preocupada por vos: dale una mano primero y después charlamos."}},
+	},
 	"ruffus_recordatorio": {
 		"inicio": "inicio",
-		"nodos": {"inicio": {"texto": "Todavía siento el olorcito desde acá... La parrilla está cerca del Obelisco, en el centro de la plaza."}},
-	},
-	"ruffus_sin_asado": {
-		"inicio": "inicio",
-		"nodos": {"inicio": {"texto": "¿Y el asado? Se te debe haber perdido por el camino... Fijate en la parrilla del Obelisco, que siempre queda otro pedazo."}},
+		"nodos": {"inicio": {"texto": "Todavía siento el olorcito desde acá... La parrilla está cerca del Obelisco. Si se te cayó el asado, siempre queda otro pedazo."}},
 	},
 	"ruffus_entrega": {
-		"inicio": "inicio",
-		"nodos": {"inicio": {
-			"texto": "¡Mi asado! Mmm... qué manjar. Hacía años que no probaba algo así. Tomá, un poco de comida por las molestias.",
-			"hace": ["carga_quitar", "mision_entregar:asado_ruffus"],
-		}},
+		"inicio": "gracias",
+		"nodos": {
+			"gracias": {
+				"texto": "¡Mi asado! Mmm... qué manjar. Hacía años que no probaba algo así. Tomá, un poco de comida por las molestias.",
+				"hace": ["mision_entregar:asado_ruffus", "carga_quitar"],
+				"va": "secreto",
+			},
+			"secreto": {"texto": "Y un secreto de perro viejo: para llegar al balcón de la Casa Rosada vas a necesitar una banda grande. Don Remate, el de los BadJokes, sabe cómo armarla.",
+				"va": "donde"},
+			"donde": {"texto": "Buscalo en la terraza de su guarida, junto al potrero. No le creas los chistes: son malísimos."},
+		},
 	},
 	"ruffus_despues": {
 		"inicio": "inicio",
-		"nodos": {"inicio": {"texto": "Todavía se me hace agua la boca con ese asado. Sos la mejor amiga que un perro viejo puede tener."}},
+		"nodos": {"inicio": {"texto": "¿Fuiste a ver a Don Remate? Está en la guarida de los BadJokes, junto al potrero."}},
+	},
+	"ruffus_final": {
+		"inicio": "inicio",
+		"nodos": {"inicio": {"texto": "Mirá qué bandada, palomita... Si yo tuviera diez años menos, no les corría a ninguna. ¡Andá a ese balcón!"}},
 	},
 	"rosa_saludo": {
 		"inicio": "inicio",
@@ -197,7 +252,7 @@ const DIALOGOS := {
 				],
 			},
 			"pedido": {
-				"texto": "Ay, sí. Los chicos me dejaron migas por todo el Cabildo. ¿Me ayudás a comer cinco?",
+				"texto": "Ay, sí. Estás muy flaquita y muy sola. Comé cinco migas y hacete de tres amigas: arrullales cerquita.",
 				"opciones": [
 					{"texto": "¡Dale!", "va": "gracias", "hace": "mision_aceptar:migas_rosa"},
 					{"texto": "Ahora no puedo", "va": ""},
@@ -208,14 +263,22 @@ const DIALOGOS := {
 	},
 	"rosa_recordatorio": {
 		"inicio": "inicio",
-		"nodos": {"inicio": {"texto": "¿Cómo van esas migas? Cinco, acordate. ¡Y no te las lleves a la calle!"}},
+		"nodos": {"inicio": {"texto": "¿Cómo vas? Cinco migas y tres amigas, acordate. Cada amiga te cuesta una comidita."}},
 	},
 	"rosa_entrega": {
 		"inicio": "inicio",
-		"nodos": {"inicio": {
-			"texto": "¡Mirá cómo quedó la vereda! Tomá, un poquito más de comida por la ayuda.",
-			"hace": "mision_entregar:migas_rosa",
-		}},
+		"nodos": {
+			"inicio": {
+				"texto": "¡Mirá qué banda linda armaste! Tomá, un poquito más de comida para el camino.",
+				"hace": "mision_entregar:migas_rosa",
+				"va": "ruffus",
+			},
+			"ruffus": {"texto": "Ahora andá a ver a Tío Ruffus, el perro que duerme acá en el Cabildo. Pobrecito, hace días que no come algo rico."},
+		},
+	},
+	"rosa_ruffus": {
+		"inicio": "inicio",
+		"nodos": {"inicio": {"texto": "¿Ya fuiste a ver a Tío Ruffus? Está acá nomás, echado al sol."}},
 	},
 	"rosa_despues": {
 		"inicio": "inicio",

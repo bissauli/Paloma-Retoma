@@ -6,7 +6,6 @@ const ESC_HUMANO := preload("res://enemies/humano.tscn")
 const ESC_NENE := preload("res://enemies/nene.tscn")
 const ESC_MOZO := preload("res://enemies/mozo.tscn")
 const ESC_GRANADERO := preload("res://enemies/granadero.tscn")
-const ESC_HALCON := preload("res://enemies/halcon.tscn")
 
 @export var intervalo_oleada := 28.0       ## Cada cuánto salen oficinistas del subte
 @export var oficinistas_por_oleada := Vector2i(4, 7)
@@ -163,8 +162,6 @@ func _poblar() -> void:
 		var g := ESC_GRANADERO.instantiate() as Granadero
 		add_child(g)
 		g.global_position = p_gra + Vector3(0, 0, z)
-	# El halcón (se activa solo cuando la bandada llega a 15)
-	add_child(ESC_HALCON.instantiate())
 	# Sillas de los cafés: dos por mesa, y algunas ya ocupadas al empezar
 	for n in get_tree().get_nodes_in_group("mesa_cafe"):
 		var m := (n as Node3D).global_position

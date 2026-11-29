@@ -644,3 +644,9 @@ Textura y lugares para posarse a media altura (Fase 2, `world/nivel_medio.gd`, `
 - La misma build con el 3D a escala 1 (una corrida): 100-139 FPS y 0,1-2,4 % de cuadros por debajo de 60. Bajar a 720p sale más caro que dibujar a resolución completa en esta PC. Falta decidirlo y probarlo en una placa floja.
 - **El precompilado nuevo no quitó los tirones** (hasta ~0,36 s con la bandada y ~1,6 s cruzando la ciudad, igual que antes): la causa era otra. Carga: ~35 s antes y ~34 s después, dentro del ruido.
 - PC sin medir tras las últimas rondas. De las 44 pruebas automáticas se corrieron 9: pasan salvo `test_avisos_mision` (3 fallas, las mismas que ya tenía `main`).
+
+## Cadena de misiones y sin halcón (2026-11-28)
+- **Sin halcón**: molestaba. Se borraron el enemigo, su indicador de peligro y sus textos; el trofeo Intocable queda para granaderos y nene.
+- **Historia en cadena**: tutorial → Doña Rosa (5 migas y 3 palomas) → Tío Ruffus (llevarle el asado) → Don Remate (5 palomas, choripán y 15 palomas) → balcón. Cada misión pide la anterior, cada personaje manda con el siguiente y el objetivo del HUD y la brújula siguen ese orden. Con 30 palomas el objetivo pasa al balcón aunque falten misiones, y ganar sigue pidiendo sólo las 30.
+- **Objetivo "carga"**: si el asado se pierde antes de entregarlo, la misión vuelve a activa y la brújula a la parrilla.
+- Prueba de punta a punta: `tests/test_cadena.tscn`.

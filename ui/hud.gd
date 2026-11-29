@@ -57,7 +57,6 @@ func _armar() -> void:
 	_raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_raiz)
 	_raiz.add_child(AnilloStamina.new())    # Atrás de todo lo demás
-	_raiz.add_child(IndicadorAmenaza.new())  # De dónde viene el halcón
 	_armar_estado()
 	_armar_mision()
 	_armar_brujula()
@@ -284,7 +283,6 @@ func _animar_mision_nueva() -> void:
 func _al_ser_atrapada(motivo: String) -> void:
 	var textos := {
 		"granadero": "TE ESCOLTARON AL NIDO",
-		"halcon": "EL HALCÓN TE SOLTÓ",
 	}
 	_aviso_fundido.text = textos.get(motivo, "DE VUELTA AL NIDO")
 	var tw := create_tween()

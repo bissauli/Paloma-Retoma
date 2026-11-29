@@ -3,7 +3,6 @@ extends Node
 ## godot --headless --path . res://tests/test_enemigos.tscn
 
 var fallas := 0
-var atrapada := false
 
 
 func _ready() -> void:
@@ -71,30 +70,6 @@ func _ready() -> void:
 	_check("el mozo no silba en bucle", persecuciones == 1)
 	GameState.invulnerable = 0.0
 
-	# Halcón: se activa con 15 palomas y ataca si volás alto al descubierto
-	var halcon := gente.get_children().filter(func(n: Node) -> bool: return n is Halcon)[0] as Halcon
-	_check("el halcón empieza inactivo", halcon.estado == Halcon.Estado.INACTIVO)
-	GameState.halcon_activo = false
-	GameState.halcon_activado.emit()
-	GameState.halcon_activo = true
-	await _frames(5)
-	_check("el halcón se activa", halcon.estado != Halcon.Estado.INACTIVO)
-	GameState.invulnerable = 0.0
-	paloma.global_position = Vector3(-10, 14, 5)
-	paloma.reset_physics_interpolation()
-	paloma.estado = PalomaJugador.Estado.AIRE
-	atrapada = false
-	GameState.jugador_atrapado.connect(_al_atrapar)
-	espera = 0
-	while not atrapada and espera < 900:
-		# Mantenerla volando alto en el lugar
-		paloma.global_position = Vector3(-10, 14, 5)
-		paloma.velocity = Vector3.ZERO
-		await get_tree().physics_frame
-		espera += 1
-	print("  el halcón la atrapó en ", espera, " frames")
-	_check("el halcón ataca si volás alto al descubierto", atrapada)
-
 	print("RESULTADO: ", "OK" if fallas == 0 else "%d FALLAS" % fallas)
 	get_tree().quit(fallas)
 
@@ -110,7 +85,3 @@ func _check(nombre: String, ok: bool) -> void:
 	print(("[OK]   " if ok else "[FALLA] ") + nombre)
 	if not ok:
 		fallas += 1
-
-
-func _al_atrapar(motivo: String) -> void:
-	atrapada = motivo == "halcon"

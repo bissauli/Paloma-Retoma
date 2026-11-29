@@ -21,7 +21,7 @@ const PASOS := [
 	"ESPACIO para despegar\nMantenelo apretado para subir",
 	"En el aire, SHIFT para tirarte en picada\n¡Soltalo y salís disparada para arriba!",
 	"OBJETIVO: juntá 30 palomas\ny tomá el balcón de la Casa Rosada",
-	"¡Bien! Andá a la Catedral (al norte)\na reclutar más palomas",
+	"¡Bien! Ahora hablá con Doña Rosa (tecla E)\nTiene un ! sobre la cabeza",
 ]
 ## Los mismos pasos en la versión para teléfonos (controles táctiles)
 const PASOS_MOVIL := [
@@ -31,7 +31,7 @@ const PASOS_MOVIL := [
 	"Tocá DESPEGAR para volar\nMantené ALETEAR apretado para subir",
 	"En el aire, mantené PICADA para tirarte en picada\n¡Soltala y salís disparada para arriba!",
 	"OBJETIVO: juntá 30 palomas\ny tomá el balcón de la Casa Rosada",
-	"¡Bien! Andá a la Catedral (al norte)\na reclutar más palomas",
+	"¡Bien! Ahora hablá con Doña Rosa\nAcercate y tocá el aviso",
 ]
 const LEJOS := 32.0               ## Metros desde el banco: más allá se saltea al objetivo
 

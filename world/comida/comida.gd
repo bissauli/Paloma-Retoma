@@ -91,6 +91,7 @@ func picoteada(_jugador: Node3D) -> void:
 			if GameState.bandada >= Config.UMBRAL_CHORIPAN:
 				GameState.sumar_comida(VALORES["choripan"])
 				Logros.sumar("choripanes")
+				Misiones.notificar("choripan")
 				AudioManager.ui("currency", -4.0)
 				AudioManager.reproducir("arrullo")
 				_consumir()
@@ -103,7 +104,6 @@ func picoteada(_jugador: Node3D) -> void:
 				AudioManager.ui("lock", -6.0)
 				return
 			GameState.set_carga("asado")
-			Misiones.notificar("asado_recogido")
 			AudioManager.reproducir("recoger")
 			_consumir()
 		_:

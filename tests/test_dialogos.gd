@@ -78,6 +78,7 @@ func _misiones() -> void:
 	Misiones.desde_dict(guardado)
 	_check("el guardado vuelve con el avance", Misiones.estado("migas_rosa") == "activa"
 		and Misiones.objetivos("migas_rosa")[0]["actual"] == 3)
+	GameState.registrar_seguidora(3)    # El otro objetivo: tres palomas en la bandada
 	GameState.comio_miga()
 	GameState.comio_miga()
 	_check("comer migas de verdad avanza la misión y la deja lista", Misiones.estado("migas_rosa") == "lista"
@@ -86,9 +87,9 @@ func _misiones() -> void:
 		return d["grupo"] == &"npc_dona_rosa"))
 	var comida := GameState.comida
 	_check("entregarla cobra la recompensa", Misiones.entregar("migas_rosa")
-		and Misiones.estado("migas_rosa") == "completada" and GameState.comida == comida + 2
+		and Misiones.estado("migas_rosa") == "completada" and GameState.comida == comida + 3
 		and Misiones.marcador("dona_rosa") == "")
-	_check("no se cobra dos veces", not Misiones.entregar("migas_rosa") and GameState.comida == comida + 2)
+	_check("no se cobra dos veces", not Misiones.entregar("migas_rosa") and GameState.comida == comida + 3)
 	_check("las reglas: comparaciones y negación", ReglasDialogo.cumple(["comida>=1", "!bandera:x", "bandada<=99"]))
 	Misiones.desde_dict({})
 
@@ -103,7 +104,7 @@ func _en_la_plaza() -> void:
 	var rosa := get_tree().get_first_node_in_group("dona_rosa") as Node3D
 	var interlocutor := rosa.get_node_or_null("Interlocutor") as Interlocutor
 	_check("Doña Rosa está marcada para hablar", interlocutor != null and interlocutor.is_in_group("hablables"))
-	_check("los demás humanos no se pueden hablar", get_tree().get_nodes_in_group("hablables").size() == 1)
+	_check("sólo los tres de la historia se pueden hablar", get_tree().get_nodes_in_group("hablables").size() == 3)
 
 	# Lejos: no hay a quién hablarle
 	j.global_position = rosa.global_position + Vector3(30, 0.5, 0)

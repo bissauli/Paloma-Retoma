@@ -4,7 +4,7 @@ extends RefCounted
 ## builds exportadas, donde no hay git. Se regenera antes de exportar:
 ##   godot --headless --path . --script tools/generar_version.gd
 
-const COMMITS := 117
+const COMMITS := 119
 const AUTOR := "Manuel Casimiro"
-const CORREO := ""
-const HASH := "siguiente de 233dc42"
+const CORREO := "manuel.casimiro.et26@gmail.com"
+const HASH := "siguiente de b47b8ad"

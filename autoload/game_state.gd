@@ -23,7 +23,6 @@ signal cortejo(posicion: Vector3, radio: float)        ## El gran final del bail
 signal perder_palomas(cantidad: int, desde: Vector3)   ## Pedido a la bandada de soltar palomas
 signal jugador_atrapado(motivo: String)                ## Hay que volver al nido
 signal jugador_volvio_al_nido
-signal halcon_activado
 signal victoria
 signal partida_iniciada
 
@@ -38,7 +37,6 @@ var clima := 0                        ## Clima actual (Cielo.Clima)
 var tiempo_jugado := 0.0
 var en_partida := false
 var partida_terminada := false
-var halcon_activo := false
 var tutorial_hecho := false
 var migas_comidas := 0
 var capturas := 0               ## Veces que te atraparon en esta partida (para el trofeo Intocable)
@@ -93,7 +91,6 @@ func reiniciar(datos: Dictionary = {}) -> void:
 	clima = int(datos.get("clima", 0))
 	tiempo_jugado = float(datos.get("tiempo_jugado", 0.0))
 	partida_terminada = false
-	halcon_activo = false
 	tutorial_hecho = bool(datos.get("tutorial_hecho", false))
 	migas_comidas = int(datos.get("migas_comidas", 0))
 	capturas = int(datos.get("capturas", 0))
@@ -182,19 +179,16 @@ func hay_lugar_en_bandada() -> bool:
 func _revisar_umbrales() -> void:
 	var textos := {
 		Config.UMBRAL_CHORIPAN: "¡5 palomas! Ya pueden levantar el choripán de la avenida",
-		Config.UMBRAL_TURISTAS: "¡15 palomas! Los turistas les tienen miedo... y apareció un halcón",
+		Config.UMBRAL_TURISTAS: "¡15 palomas! Los turistas les tienen miedo",
 		Config.UMBRAL_BALCON: "¡30 palomas! Los granaderos están distraídos. ¡Al balcón!",
 	}
 	for u: int in textos.keys():
 		if bandada >= u and not _umbrales.has(u):
 			_umbrales[u] = true
 			umbral_alcanzado.emit(u)
-	if bandada >= Config.UMBRAL_HALCON and not halcon_activo:
-		halcon_activo = true
-		halcon_activado.emit()
 
 
-## Pide a la bandada que suelte palomas (nene, halcón, granadero).
+## Pide a la bandada que suelte palomas (nene, granadero).
 func pedir_perdida(cantidad: int, desde: Vector3) -> void:
 	if cantidad > 0 and bandada > 0:
 		perder_palomas.emit(mini(cantidad, bandada), desde)
@@ -248,10 +242,7 @@ func actualizar_objetivo() -> void:
 	var nuevos: Array = []
 	if partida_terminada:
 		t = "¡La plaza es nuestra!"
-	elif carga == "asado":
-		t = "Llevale el asado a Tío Ruffus, en el Cabildo"
-		nuevos = [_destino(&"npc_tio_ruffus", "Tío Ruffus")]
-	elif carga != "":
+	elif carga != "" and carga != "asado":
 		t = tr("Llevá la %s al nido, en la Pirámide de Mayo") % tr(carga)
 		nuevos = [_destino(&"nido", "Nido")]
 	elif not tutorial_hecho and bandada == 0 and comida < 3:
@@ -259,6 +250,28 @@ func actualizar_objetivo() -> void:
 		actual = migas_comidas
 		meta = 3
 		nuevos = [_destino(&"dona_rosa", "Doña Rosa")]
+	elif Misiones.actual() != "" and bandada < Config.UMBRAL_BALCON:
+		# La historia: Doña Rosa -> Tío Ruffus -> Don Remate. Con 30 palomas ya se puede ir al balcón
+		var id := Misiones.actual()
+		var m := CatalogoMisiones.mision(id)
+		var i := Misiones.pendiente(id)
+		match Misiones.estado(id):
+			Misiones.NUEVA:
+				var quien := String(m["dador"])
+				t = m["hablar"]
+				nuevos = [_destino(StringName("npc_" + quien), CatalogoDialogos.nombre(quien))]
+			Misiones.LISTA:
+				t = m["volver"]      # La brújula la pone Misiones.destinos()
+			_:
+				var o: Dictionary = Misiones.objetivos(id)[maxi(i, 0)]
+				t = o["texto"]
+				actual = o["actual"]
+				meta = o["meta"] if int(o["meta"]) > 1 else 0
+				# Sin comida no se puede arrullar: primero hay que conseguirla
+				if m["objetivos"][maxi(i, 0)].get("tipo", "") == "bandada" and comida < 1:
+					t = "Conseguí comida: migas, medialunas de los cafés o facturas del subte"
+					meta = 0
+					nuevos = [_destino(&"punto_cafes", "Cafés"), _destino(&"punto_subte", "Subte")]
 	elif bandada < Config.UMBRAL_CHORIPAN:
 		if comida < 1:
 			t = "Conseguí comida: migas, medialunas de los cafés o facturas del subte"
@@ -274,7 +287,7 @@ func actualizar_objetivo() -> void:
 		meta = Config.UMBRAL_TURISTAS
 		nuevos = [_destino(&"punto_choripan", "Choripán"), _destino(&"punto_catedral", "Catedral", false)]
 	elif bandada < Config.UMBRAL_BALCON:
-		t = "Cuidado con el halcón y seguí juntando palomas"
+		t = "Seguí juntando palomas para el balcón"
 		actual = bandada
 		meta = Config.UMBRAL_BALCON
 		nuevos = [_destino(&"punto_catedral", "Catedral")]

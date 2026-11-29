@@ -65,7 +65,70 @@ Talk to those with a ! above their head.",
 	"Migas para Doña Rosa": "Crumbs for Doña Rosa",
 	"Doña Rosa quiere la vereda del Cabildo limpia: comé cinco migas.":
 		"Doña Rosa wants the Cabildo sidewalk clean: eat five crumbs.",
-	"Comer migas": "Eat crumbs",
+	# La cadena de misiones: Doña Rosa -> Tío Ruffus -> Don Remate
+	"Doña Rosa te ve muy flaca y muy sola: comé cinco migas y sumá tres palomas a tu bandada.":
+		"Doña Rosa thinks you're too skinny and too lonely: eat five crumbs and add three pigeons to your flock.",
+	"Tío Ruffus está viejito y con hambre: llevale en el pico un buen pedazo de asado de la parrilla del Obelisco.":
+		"Uncle Ruffus is old and hungry: carry him a nice piece of roast from the Obelisk grill in your beak.",
+	"El respeto de Don Remate": "Don Remate's respect",
+	"Don Remate sólo respeta a quien tiene banda: levantá el choripán de la avenida y juntá quince palomas.":
+		"Don Remate only respects those with a crew: lift the hotdog on the avenue and gather fifteen pigeons.",
+	"Hablá con Doña Rosa, en el Cabildo": "Talk to Doña Rosa, at the Cabildo",
+	"Volvé con Doña Rosa, en el Cabildo": "Go back to Doña Rosa, at the Cabildo",
+	"Visitá a Tío Ruffus, el perro del Cabildo": "Visit Uncle Ruffus, the Cabildo dog",
+	"Visitá a Don Remate, en la guarida de los BadJokes": "Visit Don Remate, at the BadJokes hideout",
+	"Volvé con Don Remate, en la guarida de los BadJokes": "Go back to Don Remate, at the BadJokes hideout",
+	"Comé migas": "Eat crumbs",
+	"Arrullá para sumar palomas": "Coo to recruit pigeons",
+	"Agarrá el asado de la parrilla del Obelisco": "Grab the roast from the Obelisk grill",
+	"Juntá 5 palomas para poder con el choripán": "Gather 5 pigeons to lift the hotdog",
+	"Levantá el choripán de la avenida": "Lift the hotdog on the avenue",
+	"Agrandá tu bandada": "Grow your flock",
+	"¡Se te cayó! Volvé a buscarlo": "You dropped it! Go get another",
+	"Ay, sí. Estás muy flaquita y muy sola. Comé cinco migas y hacete de tres amigas: arrullales cerquita.":
+		"Oh, yes. You're so skinny and so lonely. Eat five crumbs and make three friends: coo right next to them.",
+	"¿Cómo vas? Cinco migas y tres amigas, acordate. Cada amiga te cuesta una comidita.":
+		"How's it going? Five crumbs and three friends, remember. Each friend costs you a little food.",
+	"¡Mirá qué banda linda armaste! Tomá, un poquito más de comida para el camino.":
+		"Look at the lovely flock you made! Here, a little extra food for the road.",
+	"Ahora andá a ver a Tío Ruffus, el perro que duerme acá en el Cabildo. Pobrecito, hace días que no come algo rico.":
+		"Now go see Uncle Ruffus, the dog napping here at the Cabildo. Poor thing, he hasn't had a treat in days.",
+	"¿Ya fuiste a ver a Tío Ruffus? Está acá nomás, echado al sol.":
+		"Have you seen Uncle Ruffus yet? He's right here, lying in the sun.",
+	"Guau... estoy en plena siesta, palomita. Doña Rosa anda preocupada por vos: dale una mano primero y después charlamos.":
+		"Woof... I'm in the middle of a nap, little dove. Doña Rosa is worried about you: help her first and then we'll chat.",
+	"Todavía siento el olorcito desde acá... La parrilla está cerca del Obelisco. Si se te cayó el asado, siempre queda otro pedazo.":
+		"I can still smell it from here... The grill is near the Obelisk. If you dropped the roast, there's always another piece.",
+	"Y un secreto de perro viejo: para llegar al balcón de la Casa Rosada vas a necesitar una banda grande. Don Remate, el de los BadJokes, sabe cómo armarla.":
+		"And an old dog's secret: to reach the Casa Rosada balcony you'll need a big flock. Don Remate, of the BadJokes, knows how to build one.",
+	"Buscalo en la terraza de su guarida, junto al potrero. No le creas los chistes: son malísimos.":
+		"Find him on the terrace of his hideout, by the sandlot. Don't fall for his jokes: they're awful.",
+	"¿Fuiste a ver a Don Remate? Está en la guarida de los BadJokes, junto al potrero.":
+		"Did you go see Don Remate? He's at the BadJokes hideout, by the sandlot.",
+	"Mirá qué bandada, palomita... Si yo tuviera diez años menos, no les corría a ninguna. ¡Andá a ese balcón!":
+		"What a flock, little dove... If I were ten years younger, I wouldn't chase a single one. Get to that balcony!",
+	"Así que le llevaste el asado al perro viejo... En el barrio las noticias vuelan. Más que vos.":
+		"So you took the old dog his roast... News flies in this neighborhood. Faster than you.",
+	"Hagamos un trato: demostrame que tenés banda. Levantá el choripán de la avenida y volvé con quince palomas.":
+		"Let's make a deal: show me you've got a crew. Lift the hotdog on the avenue and come back with fifteen pigeons.",
+	"Trato hecho, Don Remate.": "Deal, Don Remate.",
+	"Lo voy a pensar": "I'll think about it",
+	"Así me gusta. Andá, andá. Y si te preguntan quién cuenta los mejores chistes, ya sabés.":
+		"That's what I like. Off you go. And if anyone asks who tells the best jokes, you know.",
+	"Choripán y quince palomas. Con menos que eso no se llega ni a la esquina, creeme.":
+		"Hotdog and fifteen pigeons. With less than that you won't even reach the corner, trust me.",
+	"Choripán, banda y todo... Está bien, te ganaste mi respeto. Y no se lo doy a cualquiera.":
+		"Hotdog, crew and all... Fine, you've earned my respect. And I don't hand that out to just anyone.",
+	"Tomá estas migas del peaje. Juntá treinta palomas: los granaderos se distraen con tanta pluma, y el balcón es tuyo.":
+		"Take these toll crumbs. Gather thirty pigeons: the grenadiers get lost in all those feathers, and the balcony is yours.",
+	"¿Sabés qué le dijo una paloma a la otra en el balcón? ¡Qué vista... y sin pagar alquiler! Jajaja. Andá nomás.":
+		"Know what one pigeon told the other on the balcony? What a view... and no rent! Hahaha. Off you go.",
+	"¿Todavía acá? Treinta palomas y al balcón. Yo te aplaudo desde la terraza.":
+		"Still here? Thirty pigeons and off to the balcony. I'll clap from the terrace.",
+	"¡Bien! Ahora hablá con Doña Rosa (tecla E)\nTiene un ! sobre la cabeza":
+		"Nice! Now talk to Doña Rosa (E key)\nShe has a ! above her head",
+	"¡Bien! Ahora hablá con Doña Rosa\nAcercate y tocá el aviso":
+		"Nice! Now talk to Doña Rosa\nGet close and tap the prompt",
 	"¿EMPEZAR UNA PARTIDA NUEVA?": "START A NEW GAME?",
 	"SE BORRARÁ TU PARTIDA ANTERIOR\nY NO SE PUEDE RECUPERAR.": "YOUR PREVIOUS GAME WILL BE ERASED\nAND CAN'T BE RECOVERED.",
 	"CANCELAR": "CANCEL",
@@ -143,7 +206,6 @@ Talk to those with a ! above their head.",
 	"EN EL PICO": "IN BEAK",
 	"MISIÓN": "MISSION",
 	"TE ESCOLTARON AL NIDO": "YOU WERE ESCORTED TO THE NEST",
-	"EL HALCÓN TE SOLTÓ": "THE HAWK DROPPED YOU",
 	"DE VUELTA AL NIDO": "BACK TO THE NEST",
 	"NIDO · comida %d": "NEST · food %d",
 
@@ -191,8 +253,6 @@ Talk to those with a ! above their head.",
 		"In the air, SHIFT to dive\nLet go and you shoot upward!",
 	"OBJETIVO: juntá 30 palomas\ny tomá el balcón de la Casa Rosada":
 		"GOAL: gather 30 pigeons\nand take the Casa Rosada balcony",
-	"¡Bien! Andá a la Catedral (al norte)\na reclutar más palomas":
-		"Nice! Head to the Cathedral (north)\nto recruit more pigeons",
 	# Tutorial (teléfono)
 	"Caminá hasta las migas de Doña Rosa\nJoystick a la izquierda, deslizá a la derecha para mirar":
 		"Walk to Doña Rosa's crumbs\nJoystick on the left, swipe on the right to look around",
@@ -214,12 +274,11 @@ Talk to those with a ! above their head.",
 	"Reclutá palomas en la Catedral": "Recruit pigeons at the Cathedral",
 	"Levantá el choripán de la avenida y juntá más palomas":
 		"Lift the hotdog on the avenue and gather more pigeons",
-	"Cuidado con el halcón y seguí juntando palomas": "Watch out for the hawk and keep gathering pigeons",
+	"Seguí juntando palomas para el balcón": "Keep gathering pigeons for the balcony",
 	"Tomá el balcón de la Casa Rosada con tu bandada": "Take the Casa Rosada balcony with your flock",
 	"¡5 palomas! Ya pueden levantar el choripán de la avenida":
 		"5 pigeons! You can now lift the hotdog on the avenue",
-	"¡15 palomas! Los turistas les tienen miedo... y apareció un halcón":
-		"15 pigeons! The tourists are scared of you... and a hawk showed up",
+	"¡15 palomas! Los turistas les tienen miedo": "15 pigeons! The tourists are scared of you",
 	"¡30 palomas! Los granaderos están distraídos. ¡Al balcón!":
 		"30 pigeons! The grenadiers are distracted. To the balcony!",
 
@@ -355,8 +414,8 @@ Talk to those with a ! above their head.",
 	"LOGRO DESBLOQUEADO": "ACHIEVEMENT UNLOCKED",
 	"Terminá el juego.": "Finish the game.",
 	"Intocable": "Untouchable",
-	"Terminá el juego sin que te atrape el halcón, un granadero ni el nene.":
-		"Finish the game without being caught by the hawk, a grenadier or the kid.",
+	"Terminá el juego sin que te atrapen un granadero ni el nene.":
+		"Finish the game without being caught by a grenadier or the kid.",
 	"Vecina del año": "Neighbor of the year",
 	"Completá todas las misiones secundarias.": "Complete all the side quests.",
 	"Vuelo directo": "Straight flight",

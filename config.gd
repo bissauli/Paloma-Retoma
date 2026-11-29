@@ -7,13 +7,12 @@ extends RefCounted
 # --- Builder de mapa ---
 ## Mientras sea true, F2 en el juego abre el builder de mapa (admin/builder_mapa.tscn), también en el juego
 ## exportado. Al subir el mapa final ("Mapa v1.0") se pone en false y F2 deja de hacer algo.
-const BUILDER_ACTIVO := true
+const BUILDER_ACTIVO := false
 
 # --- Bandada ---
 const BANDADA_MAX := 60            ## Tope de palomas que te siguen
 const UMBRAL_CHORIPAN := 5         ## Palomas necesarias para levantar el choripán
 const UMBRAL_TURISTAS := 15        ## Palomas para asustar grupos de turistas
-const UMBRAL_HALCON := 15          ## Al llegar a esta bandada aparece el halcón
 const UMBRAL_BALCON := 30          ## Palomas para distraer granaderos y tomar el balcón
 const RADIO_BALCON := 3.4          ## Metros (en el plano) alrededor del balcón que cuentan como "estar sobre él"
 
@@ -46,7 +45,6 @@ const CORTEJO_MAX := 3             ## Palomas que se suman gratis por cada corte
 
 # --- Penalizaciones ---
 const PERDIDA_NENE := 0.25         ## Fracción de la bandada que dispersa el nene
-const PERDIDA_HALCON := 3          ## Palomas que perdés si te atrapa el halcón
 const PERDIDA_GRANADERO := 2       ## Palomas que perdés si te atrapa un granadero
 
 # --- Tiempo ---

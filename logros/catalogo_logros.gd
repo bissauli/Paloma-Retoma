@@ -25,7 +25,7 @@ const LISTA := [
 	{"id": "fin_juego", "tipo": TROFEO, "nivel": "oro", "nombre": "¡La plaza es nuestra!",
 		"desc": "Terminá el juego."},
 	{"id": "intocable", "tipo": TROFEO, "nivel": "oro", "nombre": "Intocable",
-		"desc": "Terminá el juego sin que te atrape el halcón, un granadero ni el nene."},
+		"desc": "Terminá el juego sin que te atrapen un granadero ni el nene."},
 	{"id": "misiones_todas", "tipo": TROFEO, "nivel": "plata", "nombre": "Vecina del año",
 		"desc": "Completá todas las misiones secundarias."},
 	{"id": "velocista", "tipo": TROFEO, "nivel": "plata", "nombre": "Vuelo directo",
